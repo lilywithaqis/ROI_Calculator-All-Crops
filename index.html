@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Crop ROI Calculator | Cultivate-agri.com</title>
+    <style>
+        :root {
+            --primary-color: #2E7D32; --secondary-color: #4CAF50; --accent-color: #FFC107;
+            --text-color: #333; --bg-color: #f4f6f8; --border-color: #dee2e6;
+            --container-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            --input-focus-shadow: 0 0 0 3px rgba(46, 125, 50, 0.25);
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 25px;
+            display: flex; justify-content: center; align-items: flex-start; min-height: 100vh;
+        }
+        .roi-calculator {
+            background-color: #fff; border-radius: 16px; box-shadow: var(--container-shadow);
+            width: 100%; max-width: 1100px; overflow: hidden; display: flex; flex-wrap: wrap;
+        }
+        .calculator-section { padding: 35px; box-sizing: border-box; }
+        .inputs-section { width: 45%; background-color: #fff; border-right: 1px solid var(--border-color); }
+        .outputs-section { width: 55%; background-color: #fcfdff; }
+        @media (max-width: 992px) {
+            .inputs-section, .outputs-section { width: 100%; border-right: none; }
+            .inputs-section { border-bottom: 1px solid var(--border-color); }
+        }
+        h2 { color: var(--primary-color); margin-top: 0; font-size: 1.8em; margin-bottom: 25px; }
+        h3 { color: var(--text-color); border-bottom: 2px solid var(--secondary-color); padding-bottom: 10px; margin-bottom: 20px; font-size: 1.2em; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.9em; }
+        input[type="number"], select, input[type="text"] {
+            width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px;
+            box-sizing: border-box; font-size: 1em; transition: all 0.2s;
+        }
+        input[type="number"]:focus, select:focus {
+            outline: none; border-color: var(--primary-color); box-shadow: var(--input-focus-shadow);
+        }
+        .output-main-metrics {
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); 
+            gap: 20px; 
+            margin-bottom: 30px;
+        }
+        .metric-item { background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); text-align: center;}
+        .metric-label { font-size: 0.9em; font-weight: 600; color: #555; margin-bottom: 8px; }
+        .metric-value { font-size: 2em; font-weight: 700; color: var(--primary-color); }
+        .comparison-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .comparison-table th, .comparison-table td { padding: 14px; text-align: right; border-bottom: 1px solid var(--border-color); }
+        .comparison-table th { text-align: left; font-weight: 600; }
+        .comparison-table td:first-child { font-weight: 500; text-align: left; }
+        .comparison-table .profit-row td { font-weight: 700; border-top: 2px solid var(--secondary-color); }
+        .comparison-table .after-value { color: var(--primary-color); }
+        .cta-section { margin-top: 30px; padding: 20px; text-align: center; background-color: #f5f7fa; border-radius: 8px; }
+        .btn { background-color: var(--accent-color); color: #fff; border: none; border-radius: 8px; padding: 14px 28px; font-size: 1.1em; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; transition: all 0.3s;}
+        .btn:hover { background-color: #ffb300; transform: translateY(-2px); }
+
+        /* Pricing Table Styles */
+        .volume-discount-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .volume-discount-table th, .volume-discount-table td { padding: 10px 8px; border-bottom: 1px solid var(--border-color); text-align: right; }
+        .volume-discount-table th:first-child, .volume-discount-table td:first-child { text-align: left; }
+        .volume-discount-table th { text-align: center; font-weight: 600; background-color: #f8f9fa; vertical-align: middle; }
+        .volume-discount-table th.main-header { text-align: left; padding-left: 14px; }
+        .volume-discount-table .sub-header { font-size: 0.85em; font-weight: 500; color: #666; display: block; margin-top: 5px; }
+        .volume-discount-table td.highlight-area { color: var(--primary-color); font-weight: 700; background-color: #f0fdf4; }
+    </style>
+</head>
+<body>
+
+<div class="roi-calculator">
+    <div class="calculator-section inputs-section">
+        <h2>Your Farm & Our Platform</h2>
+        <form id="roi-form">
+            <h3>Crop & Configuration</h3>
+            <div class="form-group">
+                <label for="crop-select">Select Crop</label>
+                <select id="crop-select">
+                    <optgroup label="Standard Advisory (Tiered)">
+                        <option value="Oil Palm">Oil Palm</option>
+                        <option value="Pepper">Pepper</option>
+                        <option value="Pineapple">Pineapple</option>
+                        <option value="Sugar Cane">Sugar Cane</option>
+                    </optgroup>
+                    <optgroup label="Premium Bundle">
+                        <option value="Durian">Durian</option>
+                        <option value="Floriculture">Floriculture</option>
+                        <option value="Aquaculture">Aquaculture</option>
+                    </optgroup>
+                    <optgroup label="Co-op / Aggregator License">
+                        <option value="Rice">Rice</option>
+                        <option value="Coffee">Coffee</option>
+                        <option value="Rubber">Rubber</option>
+                        <option value="Coconuts">Coconuts</option>
+                    </optgroup>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="hectares">Total Area (Hectares)</label>
+                <input type="number" id="hectares" value="12000">
+                <small id="hec-hint" style="color:#666; font-size:0.8em; display:none;">License Fee applies regardless of hectares.</small>
+            </div>
+
+            <h3>Farm Economics (Estimates)</h3>
+            <div class="form-group">
+                <label for="yield">Current Yield (Tonnes/ha)</label>
+                <input type="number" id="yield" value="17.5">
+            </div>
+            <div class="form-group">
+                <label for="price">Current Price ($/Tonne)</label>
+                <input type="number" id="price" value="150">
+            </div>
+
+            <h3>Annual Operating Costs ($/ha)</h3>
+            <div class="form-group">
+                <label for="op-cost">Total Operating Cost ($/ha)</label>
+                <input type="number" id="op-cost" value="840">
+                <small style="color:#888; font-size:0.8em;">Includes Fertilizer, Labor, Water</small>
+            </div>
+
+            <h3>Subscription Term</h3>
+            <div class="form-group">
+                <label for="subscription-term">Select Plan</label>
+                <select id="subscription-term">
+                    <option value="1-year">1-Year Plan</option>
+                    <option value="3-year" selected>3-Year Plan (Discounted)</option>
+                    <option value="5-year">5-Year Plan (Best Value)</option>
+                </select>
+            </div>
+        </form>
+    </div>
+
+    <div class="calculator-section outputs-section">
+        <h2>Your Estimated Financial Impact</h2>
+        
+        <div class="output-main-metrics">
+            <div class="metric-item">
+                <div class="metric-label">5-Year Net Benefit</div>
+                <div class="metric-value" id="net-benefit-5-year">$0</div>
+            </div>
+            <div class="metric-item">
+                <div class="metric-label">5-Year ROI</div>
+                <div class="metric-value" id="roi-5-year">0%</div>
+            </div>
+        </div>
+
+        <h3>Annual Financial Comparison</h3>
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Current</th>
+                    <th>With Platform</th>
+                </tr>
+            </thead>
+            <tbody id="comparison-body">
+                <!-- Rows inserted by JS -->
+            </tbody>
+        </table>
+
+        <h3>Platform Investment</h3>
+        <table class="comparison-table">
+           <tr><td>One-Time Implementation</td><td id="implementation-cost-display">$0</td></tr>
+           <tr>
+               <td>Annual Subscription <br><small id="sub-type-label" style="font-weight:400; color:#666;">Standard Tier</small></td>
+               <td id="subscription-cost-display">$0</td>
+           </tr>
+        </table>
+
+        <h3>Applicable Pricing Tier</h3>
+        <table class="volume-discount-table">
+            <thead id="volume-discount-header"></thead>
+            <tbody id="volume-discount-body"></tbody>
+        </table>
+        
+        <div class="cta-section">
+            <p>Ready to unlock your farm's full potential?</p>
+            <a href="https://forms.gle/wnETpbmCjuWb6hgk9" class="btn" target="_blank">Book a Personalized Demo</a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    // --- 1. DATA CONFIGURATION (Based on Excel Screenshot) ---
+    
+    // Group 1: Standard Tiered Crops
+    const TIERED_CROPS = {
+        'Oil Palm':   [
+            { max: 501, p1: 6.18, p3: 5.6856, p5: 5.253 }, 
+            { max: 5001, p1: 3.96, p3: 3.6432, p5: 3.366 },
+            { max: 50001, p1: 3.50, p3: 3.22, p5: 2.98 },
+            { max: 9999999, p1: 2.50, p3: 2.30, p5: 2.13 }
+        ],
+        'Pepper': [
+            { max: 501, p1: 6.80, p3: 6.256, p5: 5.78 },
+            { max: 5001, p1: 4.36, p3: 4.0112, p5: 3.706 },
+            { max: 50001, p1: 3.41, p3: 3.1372, p5: 2.8985 },
+            { max: 9999999, p1: 1.98, p3: 1.8216, p5: 1.683 }
+        ],
+        'Pineapple': [
+            { max: 501, p1: 5.75, p3: 5.29, p5: 4.8875 },
+            { max: 5001, p1: 3.68, p3: 3.3856, p5: 3.128 },
+            { max: 50001, p1: 2.88, p3: 2.6496, p5: 2.448 },
+            { max: 9999999, p1: 1.67, p3: 1.5364, p5: 1.4195 }
+        ],
+        'Sugar Cane': [
+            { max: 501, p1: 6.49, p3: 5.9708, p5: 5.5165 },
+            { max: 5001, p1: 4.16, p3: 3.8272, p5: 3.536 },
+            { max: 50001, p1: 3.26, p3: 2.9992, p5: 2.771 },
+            { max: 9999999, p1: 1.89, p3: 1.7388, p5: 1.6065 }
+        ]
+    };
+
+    // Group 2: Premium Flat Rate Crops
+    const PREMIUM_CROPS = {
+        'Durian': { p1: 32.00, p3: 27.20, p5: 24.00 },
+        'Floriculture': { p1: 32.00, p3: 27.20, p5: 24.00 },
+        'Aquaculture': { p1: 32.00, p3: 27.20, p5: 24.00 }
+    };
+
+    // Group 3: License Fee Crops
+    const LICENSE_CROPS = {
+        'Rice': { p1: 10000, p3: 9000, p5: 8000 },
+        'Coffee': { p1: 10000, p3: 9000, p5: 8000 },
+        'Rubber': { p1: 10000, p3: 9000, p5: 8000 },
+        'Coconuts': { p1: 10000, p3: 9000, p5: 8000 }
+    };
+
+    // Default Assumptions (Yield T/ha, Price $/T, Cost $/ha) to make the UX smooth
+    const DEFAULTS = {
+        'Oil Palm': { y: 17.5, p: 150, c: 840 },
+        'Pepper': { y: 4.0, p: 3500, c: 4000 },
+        'Pineapple': { y: 60, p: 200, c: 4500 },
+        'Sugar Cane': { y: 70, p: 40, c: 1200 },
+        'Durian': { y: 10, p: 5000, c: 8000 },
+        'Floriculture': { y: 15, p: 8000, c: 25000 }, /* Value heavy */
+        'Aquaculture': { y: 50, p: 4000, c: 50000 }, /* Value heavy */
+        'Rice': { y: 5, p: 450, c: 900 },
+        'Coffee': { y: 1.5, p: 3000, c: 1500 },
+        'Rubber': { y: 1.8, p: 1600, c: 800 },
+        'Coconuts': { y: 8, p: 200, c: 600 }
+    };
+
+    const ROI_IMPACT = { yield: 0.08, cost: 0.10 }; // Conservative defaults
+
+    // --- 2. HELPER FUNCTIONS ---
+    
+    const formatCurrency = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n);
+    const formatPrice = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(n);
+    const formatPercent = (n) => `${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}%`;
+
+    const getPriceData = (crop, hectares, term) => {
+        const termKey = (term === '1-year') ? 'p1' : (term === '3-year') ? 'p3' : 'p5';
+        
+        // Check Tiered
+        if (TIERED_CROPS[crop]) {
+            const tiers = TIERED_CROPS[crop];
+            let activeRow = tiers.find(t => hectares < t.max) || tiers[tiers.length - 1];
+            return { 
+                type: 'tiered', 
+                unitPrice: activeRow[termKey], 
+                totalCost: activeRow[termKey] * hectares,
+                rows: tiers,
+                termKey: termKey
+            };
+        }
+        // Check Premium
+        if (PREMIUM_CROPS[crop]) {
+            const price = PREMIUM_CROPS[crop][termKey];
+            return { 
+                type: 'premium', 
+                unitPrice: price, 
+                totalCost: price * hectares,
+                row: PREMIUM_CROPS[crop],
+                termKey: termKey
+            };
+        }
+        // Check License
+        if (LICENSE_CROPS[crop]) {
+            const price = LICENSE_CROPS[crop][termKey];
+            return { 
+                type: 'license', 
+                unitPrice: price, 
+                totalCost: price, // Fixed, ignores hectares
+                row: LICENSE_CROPS[crop],
+                termKey: termKey
+            };
+        }
+        return { type: 'unknown', totalCost: 0 };
+    };
+
+    // --- 3. DOM UPDATE LOGIC ---
+
+    function setDefaultsForCrop() {
+        const crop = document.getElementById('crop-select').value;
+        const data = DEFAULTS[crop];
+        if(data) {
+            document.getElementById('yield').value = data.y;
+            document.getElementById('price').value = data.p;
+            document.getElementById('op-cost').value = data.c;
+            
+            // Adjust Hectare default based on crop type?
+            // Keep generic or set:
+            if(crop === 'Rice') document.getElementById('hectares').value = 5000;
+            else if (crop === 'Floriculture') document.getElementById('hectares').value = 50;
+            else document.getElementById('hectares').value = 1200;
+        }
+        calculate();
+    }
+
+    function renderPricingTable(priceData, currentHectares) {
+        const thead = document.getElementById('volume-discount-header');
+        const tbody = document.getElementById('volume-discount-body');
+        const termName = document.getElementById('subscription-term').options[document.getElementById('subscription-term').selectedIndex].text;
+
+        tbody.innerHTML = '';
+        
+        if (priceData.type === 'tiered') {
+            thead.innerHTML = `
+                <tr><th class="main-header">Hectare Range</th><th>Price (${termName})</th><th>Est. Annual Cost</th></tr>
+            `;
+            let prevMax = 0;
+            priceData.rows.forEach(row => {
+                const isMax = row.max > 9000000;
+                const label = isMax ? `${prevMax.toLocaleString()} +` : `${prevMax.toLocaleString()} - ${(row.max-1).toLocaleString()}`;
+                const isActive = (currentHectares >= prevMax && (currentHectares < row.max || isMax));
+                const highlight = isActive ? 'class="highlight-area"' : '';
+                const displayTotal = isActive ? formatCurrency(row[priceData.termKey] * currentHectares) : '-';
+
+                tbody.innerHTML += `<tr><td ${highlight}>${label}</td><td>${formatPrice(row[priceData.termKey])}/ha</td><td>${displayTotal}</td></tr>`;
+                prevMax = row.max;
+            });
+            document.getElementById('sub-type-label').innerText = "Standard Tiered Pricing";
+
+        } else if (priceData.type === 'premium') {
+            thead.innerHTML = `<tr><th class="main-header">Service Level</th><th>Price (${termName})</th><th>Annual Cost</th></tr>`;
+            tbody.innerHTML = `<tr><td class="highlight-area">Precision Bundle</td><td>${formatPrice(priceData.unitPrice)}/ha</td><td>${formatCurrency(priceData.totalCost)}</td></tr>`;
+            document.getElementById('sub-type-label').innerText = "Precision Bundle (Per Ha)";
+
+        } else if (priceData.type === 'license') {
+            thead.innerHTML = `<tr><th class="main-header">License Type</th><th>Flat Fee (${termName})</th><th>Annual Cost</th></tr>`;
+            tbody.innerHTML = `<tr><td class="highlight-area">Aggregator / Co-op License</td><td>${formatCurrency(priceData.unitPrice)}/yr</td><td>${formatCurrency(priceData.totalCost)}</td></tr>`;
+            document.getElementById('sub-type-label').innerText = "Fixed License Fee";
+        }
+    }
+
+    function calculate() {
+        const crop = document.getElementById('crop-select').value;
+        const hectares = parseFloat(document.getElementById('hectares').value) || 0;
+        const yieldVal = parseFloat(document.getElementById('yield').value) || 0;
+        const priceVal = parseFloat(document.getElementById('price').value) || 0;
+        const opCost = parseFloat(document.getElementById('op-cost').value) || 0;
+        const term = document.getElementById('subscription-term').value;
+
+        // Hint for license crops
+        const isLicense = LICENSE_CROPS[crop] !== undefined;
+        document.getElementById('hec-hint').style.display = isLicense ? 'block' : 'none';
+
+        // 1. Current Economics
+        const revenue = hectares * yieldVal * priceVal;
+        const totalOpCost = hectares * opCost;
+        const profit = revenue - totalOpCost;
+
+        // 2. Benefits
+        const revenueImp = revenue * ROI_IMPACT.yield;
+        const costSavings = totalOpCost * ROI_IMPACT.cost;
+        const totalGrossBenefit = revenueImp + costSavings;
+
+        // 3. Platform Costs
+        const priceData = getPriceData(crop, hectares, term);
+        const subCost = priceData.totalCost;
+        
+        // Implementation: $5k base + variable (maxed at $25k). Waived/Different for License? 
+        // Assuming Co-op license includes setup or is different, but for this logic we keep it standard unless it's a small farm.
+        let impCost = 5000 + Math.min(hectares * 5, 25000);
+        if(isLicense) impCost = 0; // Assumption: License fee covers onboarding or is separate
+
+        // 4. ROI
+        const cost5yr = impCost + (subCost * 5);
+        const benefit5yr = totalGrossBenefit * 5;
+        const netBenefit = benefit5yr - cost5yr;
+        const roi = (cost5yr > 0) ? (netBenefit / cost5yr) * 100 : 0;
+
+        // 5. Render Output
+        document.getElementById('net-benefit-5-year').innerText = formatCurrency(netBenefit);
+        document.getElementById('roi-5-year').innerText = formatPercent(roi);
+        
+        document.getElementById('implementation-cost-display').innerText = formatCurrency(impCost);
+        document.getElementById('subscription-cost-display').innerText = formatCurrency(subCost);
+
+        const afterRevenue = revenue + revenueImp;
+        const afterCost = totalOpCost - costSavings;
+        const afterProfit = afterRevenue - afterCost;
+
+        document.getElementById('comparison-body').innerHTML = `
+            <tr><th>Revenue</th><td>${formatCurrency(revenue)}</td><td class="after-value">${formatCurrency(afterRevenue)}</td></tr>
+            <tr><th>Operating Costs</th><td>${formatCurrency(totalOpCost)}</td><td class="after-value">${formatCurrency(afterCost)}</td></tr>
+            <tr class="profit-row"><th>Gross Profit</th><td>${formatCurrency(profit)}</td><td class="after-value">${formatCurrency(afterProfit)}</td></tr>
+        `;
+
+        renderPricingTable(priceData, hectares);
+    }
+
+    // --- EVENTS ---
+    document.getElementById('crop-select').addEventListener('change', setDefaultsForCrop);
+    
+    const inputs = document.querySelectorAll('input, select:not(#crop-select)');
+    inputs.forEach(i => i.addEventListener('input', calculate));
+    
+    // Init
+    setDefaultsForCrop();
+});
+</script>
+</body>
+</html>
